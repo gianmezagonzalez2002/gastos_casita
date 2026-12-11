@@ -1,5 +1,12 @@
 .streamlit/secrets.toml
 
+# Finanzas en Pareja: datos locales y personales (no subir a GitHub)
+gastos.db
+gastos.db-journal
+Inputs/
+*.json
+!.devcontainer/*.json
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
