@@ -1,4 +1,4 @@
-"""💑 Finanzas en Pareja — registro rápido de gastos para dos personas en Lima (S/).
+"""💑 Finanzas de casita: registro rápido de gastos para dos personas en Lima (S/).
 
 Ejecutar:  uv run streamlit run streamlit_app.py
 """
@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="Finanzas en Pareja",
+    page_title="Finanzas de casita",
     page_icon="💑",
     layout="centered",
     initial_sidebar_state="collapsed",
@@ -90,6 +90,8 @@ def cargar_gastos() -> pd.DataFrame:
 def cargar_config() -> dict:
     config = dict(C.CONFIG_DEFAULT)
     config.update(_config_cache(ALM, ALM.nombre))
+    for clave in ("categorias_activas", "categorias_personales"):
+        config[clave] = list(dict.fromkeys(C.categoria_vigente(c) for c in config[clave]))
     return config
 
 
@@ -110,21 +112,38 @@ def nuevo_id() -> str:
 # =============================================================================================
 # Acceso opcional con PIN (secrets: [app] pin = "1234")
 # =============================================================================================
+def _pin() -> str:
+    return str(_secrets().get("app", {}).get("pin", "")).strip()
+
+
+def token_acceso() -> str | None:
+    """Contraseña de los enlaces personales (?k=...), derivada del PIN.
+
+    No cambiar el texto base: invalidaría los enlaces ya instalados en los celulares.
+    """
+    pin = _pin()
+    return hashlib.sha256(f"finanzas-en-pareja:{pin}".encode()).hexdigest()[:16] if pin else None
+
+
+def url_publica() -> str:
+    """Dirección de la app sin parámetros (en Streamlit Cloud la app corre dentro de /~/+/)."""
+    return (st.context.url or "").split("/~/+")[0].rstrip("/") + "/"
+
+
 def puerta_pin() -> None:
-    pin = str(_secrets().get("app", {}).get("pin", "")).strip()
+    pin, token = _pin(), token_acceso()
     if not pin:
         return
-    token = hashlib.sha256(f"finanzas-en-pareja:{pin}".encode()).hexdigest()[:16]
     if st.session_state.get("pin_ok") or hmac.compare_digest(st.query_params.get("k", ""), token):
         st.session_state["pin_ok"] = True
         return
-    st.markdown("### 💑 Finanzas en Pareja")
+    st.markdown(f"### 💑 {C.NOMBRE_APP}")
     with st.form("pin"):
         intento = st.text_input("PIN de la pareja", type="password", max_chars=12)
         if st.form_submit_button("Entrar", type="primary", width="stretch"):
             if hmac.compare_digest(intento.strip(), pin):
                 st.session_state["pin_ok"] = True
-                st.query_params["k"] = token  # el acceso directo del celular recordará el PIN
+                st.query_params["k"] = token  # en local el enlace recuerda el PIN
                 st.rerun()
             st.error("PIN incorrecto.")
     st.stop()
@@ -196,7 +215,7 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
             placeholder="0.00", key=f"monto_{v}",
         )
         with st.container(key="categorias"):
-            # El espacio invisible tras "/" permite partir "Restaurantes/Delivery" en dos líneas.
+            # El espacio invisible tras "/" permite partir "Restaurantes/delivery" en dos líneas.
             categoria = st.pills("Categoría", categorias, key=f"cat_{v}",
                                  format_func=lambda c: c.replace("/", "/\u200b"))
         pagador = st.segmented_control(
@@ -205,7 +224,7 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
         )
         tipo = st.segmented_control(
             "Tipo de gasto", C.TIPOS, key=f"tipo_{v}", width="stretch",
-            help="Si lo dejas vacío lo deducimos: Luz o Netflix → Fijo; gaseosa o café → Hormiga.",
+            help="Si lo dejas vacío, lo deducimos: luz o Netflix → fijo; gaseosa o café → hormiga.",
         )
         detalle = st.text_input("Detalle breve", placeholder=placeholder_detalle(), max_chars=80, key=f"det_{v}")
         fecha = st.date_input("Fecha", value=C.hoy(), format="DD/MM/YYYY", key=f"fecha_{v}")
@@ -216,9 +235,9 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
         cat_final = categoria or inferir_categoria(detalle)
         errores = []
         if not monto or monto <= 0:
-            errores.append("Ingresa un **monto** mayor a S/ 0.")
+            errores.append("Ingresa un **monto** mayor que S/ 0.")
         if not cat_final:
-            errores.append("Elige una **categoría** (o escribe un detalle conocido, ej. *Tottus*, *Uber*).")
+            errores.append("Elige una **categoría** (o escribe un detalle conocido, como *Tottus* o *Uber*).")
         if not pagador:
             errores.append("Indica **quién pagó**.")
         if errores:
@@ -238,11 +257,12 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
                 invalidar_cache()
                 st.session_state["form_v"] = v + 1
                 detectada = "" if categoria else " (detectada por el detalle)"
-                avisar(f"Guardado {soles(monto)} · {cat_final}{detectada} · {tipo_final}")
+                avisar(f"Gasto guardado: {soles(monto)} en {cat_final}{detectada}, tipo {tipo_final.lower()}.")
                 st.rerun()
 
     if not pagador_defecto:
-        st.caption("💡 En **⚙️ Configuración** elige *Este celular es de…* y ya no tendrás que marcar quién pagó.")
+        st.caption("💡 Instala la app con tu enlace personal (está en **⚙️ Configuración y datos**) "
+                   "y «¿Quién pagó?» vendrá marcado.")
 
     df = cargar_gastos()
     st.markdown("#### Últimos movimientos")
@@ -262,7 +282,7 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
         if st.button("Sí, borrarlo", type="primary", width="stretch", key="borrar_ultimo"):
             ALM.eliminar_gastos([ultimo["id"]])
             invalidar_cache()
-            avisar("Último registro eliminado", "🗑️")
+            avisar("Último registro eliminado.", "🗑️")
             st.rerun()
 
     if not ALM.es_nube:
@@ -293,54 +313,58 @@ def pestana_diagnostico(cfg: dict) -> None:
     rk = L.ranking_categorias(consumo)
     top = rk.iloc[0]
 
+    diferencia = total - total_previo
+    en_curso = periodo.inicio <= hoy <= periodo.fin
     with st.container(horizontal=True, key="kpis"):
         st.metric(
             "Gasto total",
             soles(total, 0),
-            delta=f"{soles(total - total_previo, 0)} vs {comparable.etiqueta.split()[0][:3]}." if total_previo else None,
+            delta=f"{'+' if diferencia >= 0 else '-'}{soles(abs(diferencia), 0)}" if total_previo else None,
+            delta_description=f"frente a {comparable.corta}" if total_previo else None,
             delta_color="inverse",
-            help=f"Sin contar Ahorro/Inversión. Se compara con el mismo número de días de {comparable.etiqueta}.",
+            help=f"Sin contar ahorro e inversión. Se compara con {comparable.etiqueta}"
+            + (" hasta el mismo día." if en_curso else "."),
         )
-        st.metric("Promedio diario", soles(total / dias), help=f"{dias} días del periodo transcurridos")
-    st.metric("Categoría #1", top["categoria"], delta=f"{top['pct']:.0%} del total · {soles(top['monto'], 0)}",
+        st.metric("Promedio diario", soles(total / dias), help=f"Calculado sobre {dias} días transcurridos del periodo.")
+    st.metric("Categoría n.º 1", top["categoria"],
+              delta=f"{G.porcentaje(top['pct'])} del total · {soles(top['monto'], 0)}",
               delta_color="off", delta_arrow="off")
 
     ingresos, _, tasa = L.tasa_ahorro(del_periodo, cfg, periodo.meses(hoy))
     ahorro = float(del_periodo.loc[del_periodo["categoria"] == C.CAT_AHORRO, "monto"].sum())
     st.caption(
-        f"💰 Ingresos de la pareja en el periodo: **{soles(ingresos, 0)}** · Tasa de ahorro estimada: "
-        f"**{tasa:.0%}**" + (f" · Apartado a ahorro/inversión: **{soles(ahorro, 0)}**" if ahorro else "")
+        f"💰 Ingresos de la pareja en el periodo: **{soles(ingresos, 0)}** · tasa de ahorro estimada: "
+        f"**{G.porcentaje(tasa)}**" + (f" · apartado para ahorro e inversión: **{soles(ahorro, 0)}**" if ahorro else "")
     )
 
     # --- Fugas de dinero --------------------------------------------------------------------
     f = L.fugas_de_dinero(consumo, dias)
     ingreso_anual = ingresos / max(periodo.meses(hoy), 1) * 12
-    pct_ingreso = f" (≈ {f.proyeccion_anual / ingreso_anual:.1%} de sus ingresos)" if ingreso_anual else ""
+    pct_ingreso = f" (≈ {G.porcentaje(f.proyeccion_anual / ingreso_anual, 1)} de sus ingresos)" if ingreso_anual else ""
     st.markdown(
         f"""<div class="fp-card fp-fuga">
           <div class="t">💸 Detector de fugas de dinero</div>
           <div class="v">{soles(f.total)} <small>en {html.escape(periodo.etiqueta)}</small></div>
-          <div class="d">🐜 Hormiga {soles(f.hormiga)} &nbsp;·&nbsp; 🍽️ Restaurantes/Delivery {soles(f.restaurantes)}</div>
+          <div class="d">🐜 Hormiga: {soles(f.hormiga)} &nbsp;·&nbsp; {C.CAT_RESTAURANTES}: {soles(f.restaurantes)}</div>
           <div class="d" style="margin-top:.45rem">A este ritmo se van <b>{soles(f.proyeccion_anual, 0)} al año</b>{pct_ingreso}.
-          Si lo recortan a la mitad, ahorran <b>{soles(f.proyeccion_anual / 2, 0)}</b> al año.</div>
+          Si recortan estos gastos a la mitad, ahorrarían <b>{soles(f.proyeccion_anual / 2, 0)}</b> al año.</div>
         </div>""",
         unsafe_allow_html=True,
     )
 
     # --- Gráficos -----------------------------------------------------------------------------
-    st.markdown("#### 🏆 Ranking: ¿en qué gastamos más?")
+    st.markdown("#### 🏆 ¿En qué gastamos más?")
     grafico(G.ranking(rk))
     with st.expander("Ver como tabla"):
         st.dataframe(
-            rk.rename(columns={"categoria": "Categoría", "monto": "Monto", "pct": "% del total"}),
+            rk.assign(pct=rk["pct"].map(lambda x: G.porcentaje(x, 1))).rename(
+                columns={"categoria": "Categoría", "monto": "Monto", "pct": "Del total"}
+            ),
             hide_index=True, width="stretch",
-            column_config={
-                "Monto": st.column_config.NumberColumn(format="S/ %.2f"),
-                "% del total": st.column_config.NumberColumn(format="percent"),
-            },
+            column_config={"Monto": st.column_config.NumberColumn(format="S/ %.2f")},
         )
 
-    st.markdown("#### 🍩 Fijo vs. Variable vs. Hormiga")
+    st.markdown("#### 🍩 Gastos fijos, variables y hormiga")
     grafico(G.dona_tipos(L.por_tipo(consumo)))
 
     st.markdown("#### 📈 Evolución " + ("semanal" if periodo.es_anual else "diaria"))
@@ -352,7 +376,8 @@ def pestana_diagnostico(cfg: dict) -> None:
         finde = serie.loc[serie["fin_de_semana"], "monto"].mean()
         semana = serie.loc[~serie["fin_de_semana"], "monto"].mean()
         if pd.notna(finde) and pd.notna(semana) and semana > 0:
-            st.caption(f"Un día de fin de semana promedia **{soles(finde, 0)}** vs **{soles(semana, 0)}** entre semana.")
+            st.caption(f"En promedio gastan **{soles(finde, 0)}** por día los fines de semana, "
+                       f"frente a **{soles(semana, 0)}** entre semana.")
 
 
 # =============================================================================================
@@ -369,7 +394,7 @@ def pestana_balance(cfg: dict, nombres: dict[str, str]) -> None:
         st.info(f"No hay gastos compartidos en **{periodo.etiqueta}**.")
         return
 
-    cuando = f"A fin de {periodo.etiqueta.split()[0].lower()}" if not periodo.es_anual else f"En {periodo.etiqueta.lower()}"
+    cuando = f"En {periodo.etiqueta}" if periodo.es_anual else f"A fin de {periodo.corta}"
     if b.deudor:
         texto = (
             f"{cuando}, <b>{html.escape(nombres[b.deudor])}</b> debe transferir "
@@ -381,7 +406,8 @@ def pestana_balance(cfg: dict, nombres: dict[str, str]) -> None:
     en_curso = periodo.inicio <= hoy <= periodo.fin
     st.markdown(
         f'<div class="fp-card {clase}"><div class="t">{titulo}</div><div class="fp-balance">{texto}</div>'
-        + ('<div class="d" style="margin-top:.4rem">Con lo registrado hasta hoy; se actualiza con cada gasto.</div>'
+        + ('<div class="d" style="margin-top:.4rem">Calculado con lo registrado hasta hoy; '
+           'se actualiza con cada gasto.</div>'
            if en_curso else "")
         + "</div>",
         unsafe_allow_html=True,
@@ -393,21 +419,23 @@ def pestana_balance(cfg: dict, nombres: dict[str, str]) -> None:
             st.metric(
                 f"{nombres[p]} aportó",
                 soles(b.aporte[p], 0),
-                delta=f"+{soles(diff, 0)} de más" if diff >= 0 else f"-{soles(-diff, 0)} de menos",
+                delta=f"{'+' if diff >= 0 else '-'}{soles(abs(diff), 0)}",
+                delta_description="frente a su parte",
                 delta_color="normal" if abs(diff) >= 0.5 else "off",
-                help=f"Le tocaba {soles(b.corresponde[p])} ({b.proporcion[p]:.0%} de los gastos compartidos). "
-                f"Pagó {soles(b.pagado[p])} de su bolsillo + {soles(b.desde_cuenta_comun * b.proporcion[p])} "
-                "de la cuenta compartida.",
+                help=f"Le correspondía {soles(b.corresponde[p])} ({G.porcentaje(b.proporcion[p])} de los gastos "
+                f"compartidos). Pagó {soles(b.pagado[p])} de su bolsillo y "
+                f"{soles(b.desde_cuenta_comun * b.proporcion[p])} desde la cuenta compartida.",
             )
 
     personales = ", ".join(cfg["categorias_personales"]) or "ninguna"
     reparto = (
         "50/50" if cfg["modo_reparto"] == C.MODO_50_50
-        else f"proporcional al sueldo ({nombres[C.P1]} {b.proporcion[C.P1]:.0%} · {nombres[C.P2]} {b.proporcion[C.P2]:.0%})"
+        else f"proporcional al sueldo ({nombres[C.P1]}: {G.porcentaje(b.proporcion[C.P1])}; "
+        f"{nombres[C.P2]}: {G.porcentaje(b.proporcion[C.P2])})"
     )
     st.caption(
-        f"Gastos compartidos: **{soles(b.total_compartido)}** · Reparto **{reparto}** · "
-        f"Pagado con la cuenta compartida: {soles(b.desde_cuenta_comun)} (cuenta como aporte de ambos). "
+        f"Gastos compartidos: **{soles(b.total_compartido)}** · reparto **{reparto}** · "
+        f"pagado con la cuenta compartida: {soles(b.desde_cuenta_comun)} (cuenta como aporte de ambos). "
         f"No se reparten: {personales}."
     )
 
@@ -421,16 +449,6 @@ def pestana_balance(cfg: dict, nombres: dict[str, str]) -> None:
 # =============================================================================================
 # Pestaña 4: Configuración y datos
 # =============================================================================================
-def _cambiar_dueno() -> None:
-    valor = st.session_state.get("yo_sel")
-    if valor:
-        st.query_params["yo"] = valor
-    elif "yo" in st.query_params:
-        del st.query_params["yo"]
-    # Regenera el formulario de registro para que «¿Quién pagó?» tome el nuevo dueño.
-    st.session_state["form_v"] = st.session_state.get("form_v", 0) + 1
-
-
 def a_excel(df: pd.DataFrame) -> bytes:
     buffer = io.BytesIO()
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
@@ -448,10 +466,10 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
     st.markdown("#### 👥 Pareja e ingresos")
     with st.form("form_pareja"):
         c1, c2 = st.columns(2)
-        n1 = c1.text_input("Nombre persona 1", cfg["p1_nombre"], max_chars=20)
+        n1 = c1.text_input("Nombre de la persona 1", cfg["p1_nombre"], max_chars=20)
         i1 = c1.number_input("Ingreso neto mensual (S/)", min_value=0.0, value=L.a_numero(cfg["p1_ingreso"]),
                              step=100.0, format="%.0f", key="i1")
-        n2 = c2.text_input("Nombre persona 2", cfg["p2_nombre"], max_chars=20)
+        n2 = c2.text_input("Nombre de la persona 2", cfg["p2_nombre"], max_chars=20)
         i2 = c2.number_input("Ingreso neto mensual (S/)", min_value=0.0, value=L.a_numero(cfg["p2_ingreso"]),
                              step=100.0, format="%.0f", key="i2")
         modo = st.segmented_control("Reparto de gastos compartidos", C.MODOS_REPARTO, default=cfg["modo_reparto"],
@@ -464,33 +482,42 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
                 ALM.guardar_config({"p1_nombre": n1, "p2_nombre": n2, "p1_ingreso": i1, "p2_ingreso": i2,
                                     "modo_reparto": modo or C.MODO_50_50})
                 invalidar_cache()
-                avisar("Configuración guardada")
+                avisar("Configuración guardada.")
                 st.rerun()
     r1, r2 = L.proporciones(cfg)
     st.caption(
-        f"Con el reparto actual ({cfg['modo_reparto']}), {nombres[C.P1]} cubre **{r1:.0%}** y "
-        f"{nombres[C.P2]} **{r2:.0%}** de los gastos compartidos."
+        f"Con el reparto actual ({cfg['modo_reparto'].lower()}), {nombres[C.P1]} cubre el **{G.porcentaje(r1)}** "
+        f"y {nombres[C.P2]}, el **{G.porcentaje(r2)}** de los gastos compartidos."
     )
 
     # --- Tasa de ahorro -----------------------------------------------------------------------
     mes = L.periodo_mes(hoy.year, hoy.month)
     ingresos, gasto, tasa = L.tasa_ahorro(L.filtrar(cargar_gastos(), mes), cfg, 1)
-    st.markdown(f"#### 💰 Tasa de ahorro · {mes.etiqueta}")
+    st.markdown(f"#### 💰 Tasa de ahorro de {mes.etiqueta}")
     st.progress(min(max(tasa, 0.0), 1.0),
-                text=f"Ingresos {soles(ingresos, 0)} − gastos {soles(gasto, 0)} = "
-                f"**{soles(ingresos - gasto, 0)} ({tasa:.0%})** libres para ahorrar")
+                text=f"Ingresos de {soles(ingresos, 0)} − gastos de {soles(gasto, 0)} = "
+                f"**{soles(ingresos - gasto, 0)} ({G.porcentaje(tasa)})** disponibles para ahorrar")
     if tasa < 0.2:
-        st.caption("Una meta saludable es ahorrar al menos el 20% de los ingresos.")
+        st.caption("Una meta saludable es ahorrar al menos el 20\u00a0% de los ingresos.")
 
-    # --- Dispositivo ------------------------------------------------------------------------------
-    st.markdown("#### 📱 Este celular es de…")
-    st.segmented_control(
-        "Este celular es de", ["1", "2"], format_func=lambda x: nombres[C.P1 if x == "1" else C.P2],
-        default=st.query_params.get("yo") if st.query_params.get("yo") in {"1", "2"} else None,
-        key="yo_sel", on_change=_cambiar_dueno, label_visibility="collapsed", width="stretch",
+    # --- Enlaces personales -------------------------------------------------------------------------
+    # Se arman con la dirección real de la app: en Streamlit Cloud, cambiar parámetros desde dentro
+    # de la app no actualiza la barra del navegador, así que el enlace debe abrirse ya completo.
+    st.markdown("#### 📱 Instalar en cada celular")
+    token = token_acceso()
+    st.caption(
+        "Cada uno abre **su** enlace en su celular y lo agrega a la pantalla de inicio; así «¿Quién pagó?» "
+        "vendrá marcado" + (" y no tendrá que escribir el PIN" if token else "") + ". "
+        "En iPhone: Safari → Compartir → *Agregar a pantalla de inicio* (y deja el nombre como "
+        f"«{C.NOMBRE_APP}»). En Android: Chrome → ⋮ → *Agregar a la pantalla principal* → *Crear acceso directo*."
     )
-    st.caption("Queda guardado en el enlace (`?yo=…`): elígelo **antes** de *Agregar a pantalla de inicio* "
-               "y el campo «¿Quién pagó?» vendrá marcado.")
+    base = url_publica()
+    for clave, numero in ((C.P1, "1"), (C.P2, "2")):
+        enlace = f"{base}?yo={numero}" + (f"&k={token}" if token else "")
+        st.markdown(f"**{nombres[clave]}** · [abrir su enlace]({enlace})")
+        st.code(enlace, language=None, wrap_lines=True)
+    if token:
+        st.caption("🔒 Cada enlace funciona como una llave: no lo compartan con nadie más.")
 
     # --- Tabla completa ---------------------------------------------------------------------------
     st.markdown("#### 🗂️ Todos los registros")
@@ -520,7 +547,8 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
             },
         )
         guardar = st.form_submit_button("💾 Guardar cambios de la tabla", width="stretch")
-    st.caption("Edita cualquier celda, agrega filas al final o selecciónalas para borrarlas; luego toca **Guardar**.")
+    st.caption("Edita cualquier celda, agrega filas al final o selecciónalas para borrarlas; "
+               "luego toca **Guardar cambios de la tabla**.")
 
     if guardar:
         editado = editado.assign(pagado_por=editado["pagado_por"].map(lambda x: inverso.get(x, x)))
@@ -539,7 +567,8 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
             ALM.eliminar_gastos(borrados)
             invalidar_cache()
             st.session_state["editor_v"] = version + 1
-            avisar(f"Tabla guardada: {len(nuevas)} nuevas, {len(modificadas)} editadas, {len(borrados)} borradas")
+            avisar(f"Tabla guardada (nuevas: {len(nuevas)}; editadas: {len(modificadas)}; "
+                   f"borradas: {len(borrados)}).")
             st.rerun()
 
     # --- Descargas ------------------------------------------------------------------------------------
@@ -560,26 +589,26 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
             activas = st.multiselect(
                 "Categorías visibles al registrar", list(dict.fromkeys(C.CATEGORIAS + cfg["categorias_activas"])),
                 default=cfg["categorias_activas"], accept_new_options=True,
-                help="Puedes escribir una nueva, p. ej. «👶 Bebé». Las 3 últimas por defecto salen de tu Excel.",
+                help="Puedes escribir una nueva, por ejemplo, «👶 Bebé». Las tres últimas salen de tu Excel.",
             )
             personales = st.multiselect(
                 "Categorías personales (no se reparten en el balance)",
                 list(dict.fromkeys(C.CATEGORIAS + activas)), default=cfg["categorias_personales"],
             )
-            umbral = st.number_input("Umbral de gasto hormiga en restaurantes/ocio (S/)", min_value=0.0,
+            umbral = st.number_input("Umbral de gasto hormiga en restaurantes y ocio (S/)", min_value=0.0,
                                      value=L.a_numero(cfg["umbral_hormiga"]), step=1.0, format="%.0f")
             if st.form_submit_button("Guardar opciones", width="stretch"):
                 ALM.guardar_config({"categorias_activas": activas or C.CATEGORIAS,
                                     "categorias_personales": personales, "umbral_hormiga": umbral})
                 invalidar_cache()
-                avisar("Opciones guardadas")
+                avisar("Opciones guardadas.")
                 st.rerun()
 
         demos = df.loc[df["id"].str.startswith("demo-"), "id"].tolist()
         if demos and st.button(f"🧹 Borrar los {len(demos)} gastos de ejemplo", width="stretch"):
             ALM.eliminar_gastos(demos)
             invalidar_cache()
-            avisar("Datos de ejemplo eliminados", "🧹")
+            avisar("Gastos de ejemplo eliminados.", "🧹")
             st.rerun()
 
         if ALM.es_nube:
@@ -587,7 +616,7 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
         else:
             st.warning(
                 f"💾 Modo local: **{ruta_local().name}**. En Streamlit Cloud este archivo se borra al reiniciar "
-                "la app: configura Google Sheets en *Settings → Secrets* (ver README)."
+                "la app; configura Google Sheets en *Settings → Secrets* (ver README)."
             )
 
 
@@ -602,7 +631,7 @@ if mensaje := st.session_state.pop("flash", None):
 if ERROR_NUBE:
     st.error(
         "No se pudo conectar con Google Sheets; se está usando el modo local y **los datos no se comparten**. "
-        f"Revisa los secrets y que la hoja esté compartida con la cuenta de servicio.\n\n`{ERROR_NUBE}`"
+        f"Revisa la sección *Secrets* y que la hoja esté compartida con la cuenta de servicio.\n\n`{ERROR_NUBE}`"
     )
 
 config = cargar_config()
@@ -612,7 +641,7 @@ if not config["demo_cargado"] and cargar_gastos().empty:
     invalidar_cache()
     config = cargar_config()
 
-NOMBRES = {C.P1: config["p1_nombre"], C.P2: config["p2_nombre"], C.COMPARTIDA: "Cuenta Compartida"}
+NOMBRES = {C.P1: config["p1_nombre"], C.P2: config["p2_nombre"], C.COMPARTIDA: C.NOMBRE_COMPARTIDA}
 
 _hoy = C.hoy()
 _gastos = cargar_gastos()
@@ -620,14 +649,15 @@ _mes = L.solo_consumo(L.filtrar(_gastos, L.periodo_mes(_hoy.year, _hoy.month)))
 _hoy_total = float(_mes.loc[_mes["fecha"].dt.date == _hoy, "monto"].sum())
 st.markdown(
     f'<div class="fp-header"><div class="fp-logo">💑</div><div>'
-    f'<div class="fp-title">Finanzas en Pareja</div>'
-    f'<div class="fp-sub">{C.MESES[_hoy.month - 1]}: <b>{soles(float(_mes["monto"].sum()), 0)}</b> gastados'
-    f' · hoy <b>{soles(_hoy_total, 2)}</b></div></div></div>',
+    f'<div class="fp-title">{C.NOMBRE_APP}</div>'
+    f'<div class="fp-sub">Gastado en {C.MESES[_hoy.month - 1].lower()}: <b>{soles(float(_mes["monto"].sum()), 0)}</b>'
+    f' · hoy: <b>{soles(_hoy_total, 2)}</b></div></div></div>',
     unsafe_allow_html=True,
 )
 
 tab_reg, tab_diag, tab_bal, tab_cfg = st.tabs(
-    ["➕ Registrar Gasto", "📊 Diagnóstico y Ranking", "⚖️ Balance de Pareja", "⚙️ Configuración y Datos"]
+    # «ranking» va en cursiva por ser extranjerismo (norma de la RAE).
+    ["➕ Registrar gasto", "📊 Diagnóstico y *ranking*", "⚖️ Balance de pareja", "⚙️ Configuración y datos"]
 )
 with tab_reg:
     pestana_registrar(config, NOMBRES)

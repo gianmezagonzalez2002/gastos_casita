@@ -163,3 +163,30 @@ def test_diferencias_editor():
     assert [(n["monto"], n["fecha"], n["detalle"]) for n in nuevas] == [(7.5, "2026-12-09", "")]
     assert [(m["id"], m["monto"]) for m in modificadas] == [("x1", 25.0)]
     assert borrados == ["x2"]
+
+
+# --- Textos y compatibilidad ---------------------------------------------------------------------
+def test_etiquetas_de_periodo_en_minuscula():
+    assert L.periodo_mes(2026, 12).etiqueta == "diciembre de 2026"
+    assert L.periodo_mes(2026, 12).corta == "diciembre"
+    assert (L.periodo_anio(2026).etiqueta, L.periodo_anio(2026).corta) == ("el año 2026", "2026")
+    assert L.periodo_comparable(L.periodo_mes(2026, 12), date(2026, 12, 11)).corta == "noviembre"
+
+
+def test_categorias_antiguas_se_traducen():
+    df = L.limpiar_gastos(
+        [
+            {"id": "a", "fecha": "2026-12-01", "monto": 10, "categoria": "🍽️ Restaurantes/Delivery"},
+            {"id": "b", "fecha": "2026-12-01", "monto": 5, "categoria": "🚕 Transporte/Apps"},
+            {"id": "c", "fecha": "2026-12-01", "monto": 1, "categoria": "👶 Bebé"},  # creada por el usuario
+        ]
+    )
+    assert df["categoria"].tolist() == [C.CAT_RESTAURANTES, C.CAT_TRANSPORTE, "👶 Bebé"]
+    assert set(C.RENOMBRES.values()) <= set(C.CATEGORIAS)
+
+
+def test_porcentaje_con_espacio():
+    from finanzas.graficos import porcentaje
+
+    assert porcentaje(0.396) == "40 %"
+    assert porcentaje(0.0255, 1) == "2.5 %" or porcentaje(0.0255, 1) == "2.6 %"

@@ -86,6 +86,9 @@ button[data-variant="segmented_control"] p { font-size: .95rem; }
 [data-testid="stMetricValue"] { font-size: 1.55rem !important; font-weight: 750; color: #191919; }
 [data-testid="stMetricValue"] > div { white-space: normal !important; overflow-wrap: anywhere; line-height: 1.2; }
 .st-key-kpis [data-testid="stMetric"], .st-key-balance_kpis [data-testid="stMetric"] { min-width: 0; }
+/* La descripción del delta («frente a su parte») baja a otra línea en vez de cortarse. */
+[data-testid="stMetric"] div:has(> [data-testid="stMetricDeltaDescription"]) { flex-wrap: wrap; row-gap: .15rem; }
+[data-testid="stMetricDeltaDescription"] { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 
 /* Contenedores horizontales que no deben apilarse en el celular */
 .st-key-kpis, .st-key-balance_kpis, .st-key-descargas { flex-wrap: nowrap !important; }
@@ -96,7 +99,7 @@ button[data-variant="segmented_control"] p { font-size: .95rem; }
   border-radius: 18px; padding: 1rem 1.1rem; margin: .4rem 0 .8rem;
   border: 1px solid rgba(11, 11, 11, .08); background: #fff;
 }
-.fp-card .t { font-size: .85rem; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: .04em; }
+.fp-card .t { font-size: .9rem; font-weight: 700; color: #666; }
 .fp-card .v { font-size: 1.9rem; font-weight: 800; color: #191919; margin: .15rem 0; line-height: 1.15; }
 .fp-card .v small { font-size: .9rem; font-weight: 500; color: #666; }
 .fp-card .d { font-size: .92rem; color: #333; line-height: 1.45; }

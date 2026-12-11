@@ -56,6 +56,7 @@ def limpiar_gastos(registros: list[dict]) -> pd.DataFrame:
     df["monto"] = df["monto"].map(a_numero).astype(float)
     for col in ["categoria", "pagado_por", "tipo", "detalle", "creado_en"]:
         df[col] = df[col].fillna("").astype(str).str.strip()
+    df["categoria"] = df["categoria"].map(C.categoria_vigente)
     df = df[df["fecha"].notna()]
     return df.reset_index(drop=True)
 
@@ -65,8 +66,9 @@ def limpiar_gastos(registros: list[dict]) -> pd.DataFrame:
 class Periodo:
     inicio: date
     fin: date  # inclusivo
-    etiqueta: str
+    etiqueta: str  # para usar dentro de una oración: "diciembre de 2026", "el año 2026"
     es_anual: bool
+    corta: str = ""  # para comparaciones ("frente a noviembre", "frente a 2025")
 
     def dias_transcurridos(self, referencia: date) -> int:
         """Días del periodo que ya pasaron (para promedios y proyecciones justas)."""
@@ -84,11 +86,12 @@ class Periodo:
 
 def periodo_mes(anio: int, mes: int) -> Periodo:
     ultimo = calendar.monthrange(anio, mes)[1]
-    return Periodo(date(anio, mes, 1), date(anio, mes, ultimo), f"{C.MESES[mes - 1]} {anio}", False)
+    nombre = C.MESES[mes - 1].lower()
+    return Periodo(date(anio, mes, 1), date(anio, mes, ultimo), f"{nombre} de {anio}", False, nombre)
 
 
 def periodo_anio(anio: int) -> Periodo:
-    return Periodo(date(anio, 1, 1), date(anio, 12, 31), f"Todo {anio}", True)
+    return Periodo(date(anio, 1, 1), date(anio, 12, 31), f"el año {anio}", True, str(anio))
 
 
 def periodo_anterior(periodo: Periodo) -> Periodo:
@@ -103,7 +106,7 @@ def periodo_comparable(periodo: Periodo, referencia: date) -> Periodo:
     previo = periodo_anterior(periodo)
     if periodo.inicio <= referencia <= periodo.fin:
         fin = min(previo.inicio + timedelta(days=periodo.dias_transcurridos(referencia) - 1), previo.fin)
-        return Periodo(previo.inicio, fin, previo.etiqueta, previo.es_anual)
+        return Periodo(previo.inicio, fin, previo.etiqueta, previo.es_anual, previo.corta)
     return previo
 
 

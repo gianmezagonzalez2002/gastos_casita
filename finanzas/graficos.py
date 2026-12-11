@@ -12,6 +12,11 @@ CONFIG_PLOTLY = {"displayModeBar": False, "scrollZoom": False, "doubleClick": Fa
 FUENTE = dict(family='system-ui, -apple-system, "Segoe UI", sans-serif', size=13, color=C.GRIS_TEXTO)
 
 
+def porcentaje(fraccion: float, decimales: int = 0) -> str:
+    """La RAE separa el signo % de la cifra con un espacio (no separable)."""
+    return f"{fraccion * 100:.{decimales}f}\u00a0%"
+
+
 def soles(valor: float, decimales: int = 2) -> str:
     # Espacio no separable: "S/" nunca queda en una línea y el número en otra.
     return f"S/\u00a0{valor:,.{decimales}f}"
@@ -51,7 +56,7 @@ def leyenda(items: list[tuple[str, str]]) -> str:
 
 def ranking(rk: pd.DataFrame) -> go.Figure:
     """Barras horizontales de mayor a menor, con monto y % al lado de cada barra."""
-    etiquetas = [f"{soles(m, 0)} · {p:.0%}" for m, p in zip(rk["monto"], rk["pct"])]
+    etiquetas = [f"{soles(m, 0)} · {porcentaje(p)}" for m, p in zip(rk["monto"], rk["pct"], strict=True)]
     fig = go.Figure(
         go.Bar(
             x=rk["monto"],
@@ -62,8 +67,8 @@ def ranking(rk: pd.DataFrame) -> go.Figure:
             textposition="outside",
             textfont=dict(color=C.GRIS_TEXTO, size=12),
             cliponaxis=False,
-            customdata=rk["pct"],
-            hovertemplate="<b>%{y}</b><br>S/ %{x:,.2f} · %{customdata:.1%} del gasto<extra></extra>",
+            customdata=[porcentaje(p, 1) for p in rk["pct"]],
+            hovertemplate="<b>%{y}</b><br>S/ %{x:,.2f} · %{customdata} del gasto<extra></extra>",
         )
     )
     _base(fig, alto=40 + 36 * len(rk))
@@ -75,6 +80,7 @@ def ranking(rk: pd.DataFrame) -> go.Figure:
 
 def dona_tipos(tipos: pd.DataFrame) -> go.Figure:
     total = float(tipos["monto"].sum())
+    textos = [porcentaje(m / total) if total else "" for m in tipos["monto"]]
     fig = go.Figure(
         go.Pie(
             labels=tipos["tipo"],
@@ -83,10 +89,12 @@ def dona_tipos(tipos: pd.DataFrame) -> go.Figure:
             sort=False,
             direction="clockwise",
             marker=dict(colors=[C.COLOR_TIPO[t] for t in tipos["tipo"]], line=dict(color="white", width=2)),
-            texttemplate="%{percent:.0%}",
+            text=textos,
+            textinfo="text",
             textposition="outside",
             textfont=dict(color=C.GRIS_TEXTO, size=13),
-            hovertemplate="<b>%{label}</b><br>S/ %{value:,.2f} · %{percent}<extra></extra>",
+            customdata=textos,
+            hovertemplate="<b>%{label}</b><br>S/ %{value:,.2f} · %{customdata}<extra></extra>",
         )
     )
     fig.add_annotation(

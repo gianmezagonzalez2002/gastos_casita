@@ -1,25 +1,25 @@
-# 💑 Finanzas en Pareja
+# 💑 Finanzas de casita
 
-App web *mobile-first* en Streamlit para que una pareja en Lima registre sus gastos (S/)
-en menos de 15 segundos desde el celular y vea en qué se les va la plata.
+Aplicación web en Streamlit, pensada primero para el celular, para que una pareja en Lima
+registre sus gastos (S/) en menos de 15 segundos y vea en qué se le va el dinero.
 
 | Pestaña | Qué hace |
 |---|---|
-| ➕ **Registrar Gasto** | Monto, categoría (una baldosa, un toque), quién pagó, tipo, detalle y fecha. Si no eliges categoría o tipo, se deducen del detalle (*"Tottus"* → Supermercado, *"Inca Kola"* → Hormiga). Muestra los últimos 5 movimientos y permite borrar el último. |
-| 📊 **Diagnóstico y Ranking** | Mes/año, KPIs (total, promedio diario, categoría #1), ranking de categorías, dona Fijo/Variable/Hormiga, evolución diaria con fines de semana resaltados y el **detector de fugas** (Hormiga + Restaurantes proyectado a 12 meses). |
-| ⚖️ **Balance de Pareja** | Quién le debe cuánto a quién, en modo 50/50 o proporcional al sueldo, más quién pagó cada categoría. |
-| ⚙️ **Configuración y Datos** | Nombres, ingresos, reparto, tasa de ahorro, «este celular es de…», tabla editable completa y descarga a Excel/CSV. |
+| ➕ **Registrar gasto** | Monto, categoría (una baldosa, un toque), quién pagó, tipo, detalle y fecha. Si no eliges la categoría o el tipo, se deducen del detalle (*Tottus* → supermercado; *Inca Kola* → hormiga). Muestra los últimos cinco movimientos y permite borrar el último. |
+| 📊 **Diagnóstico y *ranking*** | Mes y año, indicadores (total, promedio diario, categoría n.º 1), gasto por categoría, gastos fijos, variables y hormiga, evolución diaria con los fines de semana resaltados y el **detector de fugas** (gastos hormiga, restaurantes y *delivery* proyectados a doce meses). |
+| ⚖️ **Balance de pareja** | Quién le debe cuánto a quién, con reparto 50/50 o proporcional al sueldo, y quién pagó cada categoría. |
+| ⚙️ **Configuración y datos** | Nombres, ingresos, reparto, tasa de ahorro, enlaces personales para instalar la app, tabla editable completa y descarga en Excel o CSV. |
 
-**Datos:** Google Sheets si hay credenciales en `st.secrets`; si no, un archivo local
-`gastos.db` (SQLite). La primera vez se cargan 15 gastos de ejemplo de Lima, que se
-borran con un botón en *⚙️ → Opciones avanzadas*.
+**Datos:** se guardan en Google Sheets si hay credenciales en `st.secrets`; si no, en un
+archivo local `gastos.db` (SQLite). La primera vez se cargan quince gastos de ejemplo, que
+se borran con un botón en *⚙️ Configuración y datos → Opciones avanzadas*.
 
-**Categorías:** las 9 base + 🐾 Mascotas, 🧹 Limpieza/Hogar y 🎁 Regalos/Familia, que
-salen de `Inputs/gasto.xlsx` (las mascotas son ~40% del gasto histórico). Las palabras
-clave para autodetectarlas están en [finanzas/categorias.py](finanzas/categorias.py). En
-*Opciones avanzadas* puedes ocultar categorías o crear nuevas.
+**Categorías:** las nueve básicas más 🐾 Mascotas, 🧹 Limpieza/hogar y 🎁 Regalos/familia,
+que salen del histórico `Inputs/gasto.xlsx` (las mascotas son cerca del 40 % del gasto). Las
+palabras clave para reconocerlas están en [finanzas/categorias.py](finanzas/categorias.py).
+En *Opciones avanzadas* se pueden ocultar categorías o crear otras.
 
-## Correrla en tu PC
+## Usarla en tu computadora
 
 ```bash
 uv sync
@@ -27,55 +27,53 @@ uv run streamlit run streamlit_app.py   # abre http://localhost:8501
 uv run pytest                           # pruebas
 ```
 
-## 🚀 Publicarla gratis e instalarla en ambos celulares (≈5 minutos)
+## 🚀 Publicarla gratis e instalarla en los dos celulares
 
-1. **Sube el código a GitHub.** Crea un repositorio (puede ser privado) y haz `git push`.
-   `gastos.db`, `Inputs/` y las claves `.json` están en `.gitignore`, así que no se suben.
+1. **Subir el código a GitHub.** `gastos.db`, `Inputs/` y las llaves `.json` están en
+   `.gitignore`, así que no se suben.
 
-2. **Crea la hoja y la "llave" de Google.**
-   - En [Google Sheets](https://sheets.new) crea una hoja vacía (ej. *Gastos casita*) y copia su URL.
-   - En [Google Cloud Console](https://console.cloud.google.com/): crea un proyecto →
-     *APIs y servicios → Biblioteca* → habilita **Google Sheets API** →
-     *IAM → Cuentas de servicio* → **Crear cuenta de servicio** → en ella, *Claves →
-     Agregar clave → JSON* (se descarga un archivo).
-   - En la hoja, **Compartir** con el `client_email` de ese JSON como **Editor**.
+2. **Crear la hoja y la llave de Google.**
+   - En [Google Sheets](https://sheets.new) crea una hoja vacía y copia su dirección.
+   - En [Google Cloud Console](https://console.cloud.google.com/) crea un proyecto, habilita
+     **Google Sheets API**, crea una **cuenta de servicio** y descarga su llave en formato JSON.
+   - Comparte la hoja con el correo de esa cuenta (`client_email` en el JSON) como **Editor**.
 
-3. **Despliega en [share.streamlit.io](https://share.streamlit.io).** *Create app* →
-   elige tu repo, rama `main` y archivo `streamlit_app.py`. En **Advanced settings**
-   elige Python 3.12 o superior y, en **Secrets**, pega lo que imprime:
+3. **Publicar en [share.streamlit.io](https://share.streamlit.io).** *Create app* → tu
+   repositorio, la rama y el archivo `streamlit_app.py`. En **Advanced settings** elige
+   Python 3.12 o una versión más reciente y, en **Secrets**, pega lo que muestra:
    ```bash
-   python scripts/json_a_secrets.py clave.json "URL_DE_TU_HOJA"
+   python scripts/json_a_secrets.py llave.json "DIRECCIÓN_DE_TU_HOJA"
    ```
-   (formato de referencia: [.streamlit/secrets.toml.example](.streamlit/secrets.toml.example)).
-   Toca **Deploy**: la app crea sola las pestañas `gastos` y `config` en la hoja. En
-   *⚙️ → Opciones avanzadas* debe decir **☁️ Conectado a Google Sheets**.
+   (formato de referencia en [.streamlit/secrets.toml.example](.streamlit/secrets.toml.example)).
+   En *Opciones avanzadas* debe decir **☁️ Conectado a Google Sheets**.
 
-4. **Hazla privada.** En la app: *Share* → *Only specific people can view this app* e
-   invita el correo de tu pareja. Si prefieres dejarla pública, agrega un PIN en Secrets:
+4. **Protegerla con un PIN.** Agrega esto al final de *Secrets*:
    ```toml
    [app]
-   pin = "2580"
+   pin = "123456"
    ```
 
-5. **Instálala como app (PWA) en cada celular.** Abre la URL, entra a
-   *⚙️ Configuración → Este celular es de…* y elige tu nombre (la URL queda con
-   `?yo=1` o `?yo=2`, así «¿Quién pagó?» vendrá marcado). Luego:
-   - **iPhone (Safari):** botón Compartir → **Agregar a pantalla de inicio**.
-   - **Android (Chrome):** menú ⋮ → **Agregar a la pantalla principal** / **Instalar app**.
+5. **Instalarla en cada celular.** En *⚙️ Configuración y datos → 📱 Instalar en cada
+   celular* aparece un enlace personal para cada uno: con él, «¿Quién pagó?» viene marcado
+   y no hay que escribir el PIN. Cada uno abre **su** enlace en su celular y:
+   - **iPhone (Safari):** Compartir → **Agregar a pantalla de inicio**. Streamlit propone el
+     nombre «Finanzas de casita · Streamlit»; bórrale « · Streamlit».
+   - **Android (Chrome):** menú ⋮ → **Agregar a la pantalla principal** → **Crear acceso
+     directo**. No elijas *Instalar*: abriría la dirección general, sin el enlace personal.
 
-   Si la app pasa un tiempo sin visitas, Streamlit Cloud la "duerme": al abrirla toca el
-   botón para despertarla y espera unos segundos.
+   Cada enlace funciona como una llave: no lo compartan. Si la app pasa un tiempo sin
+   visitas, Streamlit Cloud la «duerme»; al abrirla, toca el botón para despertarla.
 
 ## Estructura
 
 ```
-streamlit_app.py              UI: las 4 pestañas
-finanzas/constantes.py        categorías, tipos, colores, fecha de Lima (UTC-5)
-finanzas/categorias.py        autodetección de categoría/tipo (reglas del Excel + marcas de Lima)
-finanzas/logica.py            periodos, KPIs, fugas, balance, diferencias de la tabla
+streamlit_app.py              interfaz: las cuatro pestañas
+finanzas/constantes.py        categorías, tipos, colores y fecha de Lima (UTC-5)
+finanzas/categorias.py        reconocimiento de categoría y tipo a partir del detalle
+finanzas/logica.py            periodos, indicadores, fugas, balance y cambios de la tabla
 finanzas/almacenamiento.py    Google Sheets (gspread) y SQLite con la misma interfaz
-finanzas/graficos.py          gráficos Plotly sin zoom ni barra (no atrapan el scroll)
-finanzas/estilos.py           CSS mobile-first
-scripts/json_a_secrets.py     clave JSON de Google → texto para Secrets
-tests/                        pytest (lógica + ambos backends, Sheets simulado)
+finanzas/graficos.py          gráficos de Plotly sin zoom ni barra de herramientas
+finanzas/estilos.py           estilos para celular
+scripts/json_a_secrets.py     convierte la llave JSON de Google en el texto de Secrets
+tests/                        pruebas (lógica y ambos almacenamientos; Sheets simulado)
 ```

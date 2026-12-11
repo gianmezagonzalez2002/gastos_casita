@@ -1,1 +1,1 @@
-"""Finanzas en Pareja: registro de gastos compartidos para dos personas (Lima, S/)."""
+"""Finanzas de casita: registro de gastos compartidos para dos personas (Lima, S/)."""

@@ -17,21 +17,24 @@ def ahora_iso() -> str:
     return datetime.now(LIMA_TZ).isoformat(timespec="seconds")
 
 
+NOMBRE_APP = "Finanzas de casita"
+
 # --- Categorías -----------------------------------------------------------------
+# Solo la primera palabra con mayúscula inicial (norma de la RAE para títulos y rótulos).
 CAT_SUPER = "🛒 Supermercado"
-CAT_RESTAURANTES = "🍽️ Restaurantes/Delivery"
-CAT_VIVIENDA = "🏠 Vivienda/Servicios"
-CAT_TRANSPORTE = "🚕 Transporte/Apps"
-CAT_SALUD = "💊 Salud/Farmacia"
-CAT_OCIO = "🎬 Ocio/Salidas"
+CAT_RESTAURANTES = "🍽️ Restaurantes/delivery"
+CAT_VIVIENDA = "🏠 Vivienda/servicios"
+CAT_TRANSPORTE = "🚕 Transporte/aplicativos"
+CAT_SALUD = "💊 Salud/farmacia"
+CAT_OCIO = "🎬 Ocio/salidas"
 CAT_SUSCRIPCIONES = "📱 Suscripciones"
-CAT_PERSONALES = "🛍️ Compras Personales"
-CAT_AHORRO = "💰 Ahorro/Inversión"
+CAT_PERSONALES = "🛍️ Compras personales"
+CAT_AHORRO = "💰 Ahorro/inversión"
 # Extraídas del histórico Inputs/gasto.xlsx (veterinaria, limpieza y regalos
 # aparecen una y otra vez y no encajan en las 9 categorías base).
 CAT_MASCOTAS = "🐾 Mascotas"
-CAT_LIMPIEZA = "🧹 Limpieza/Hogar"
-CAT_REGALOS = "🎁 Regalos/Familia"
+CAT_LIMPIEZA = "🧹 Limpieza/hogar"
+CAT_REGALOS = "🎁 Regalos/familia"
 
 CATEGORIAS_BASE = [
     CAT_SUPER,
@@ -47,6 +50,25 @@ CATEGORIAS_BASE = [
 CATEGORIAS_EXCEL = [CAT_MASCOTAS, CAT_LIMPIEZA, CAT_REGALOS]
 CATEGORIAS = CATEGORIAS_BASE + CATEGORIAS_EXCEL
 
+# Nombres usados en la primera versión: se traducen al leer, así los gastos ya
+# guardados en la hoja de cálculo siguen sumando en la categoría correcta.
+RENOMBRES = {
+    "🍽️ Restaurantes/Delivery": CAT_RESTAURANTES,
+    "🏠 Vivienda/Servicios": CAT_VIVIENDA,
+    "🚕 Transporte/Apps": CAT_TRANSPORTE,
+    "💊 Salud/Farmacia": CAT_SALUD,
+    "🎬 Ocio/Salidas": CAT_OCIO,
+    "🛍️ Compras Personales": CAT_PERSONALES,
+    "💰 Ahorro/Inversión": CAT_AHORRO,
+    "🧹 Limpieza/Hogar": CAT_LIMPIEZA,
+    "🎁 Regalos/Familia": CAT_REGALOS,
+}
+
+
+def categoria_vigente(nombre: str) -> str:
+    return RENOMBRES.get(nombre, nombre)
+
+
 # --- Tipos y pagadores --------------------------------------------------------------
 TIPO_FIJO, TIPO_VARIABLE, TIPO_HORMIGA = "Fijo", "Variable", "Hormiga"
 TIPOS = [TIPO_FIJO, TIPO_VARIABLE, TIPO_HORMIGA]
@@ -54,6 +76,7 @@ TIPOS = [TIPO_FIJO, TIPO_VARIABLE, TIPO_HORMIGA]
 # En la base se guardan claves estables; los nombres visibles salen de la configuración,
 # así renombrar a alguien no rompe el histórico.
 P1, P2, COMPARTIDA = "P1", "P2", "Compartida"
+NOMBRE_COMPARTIDA = "Cuenta compartida"
 PAGADORES = [P1, P2, COMPARTIDA]
 
 MODO_50_50 = "50/50"
