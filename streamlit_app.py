@@ -22,6 +22,27 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+import importlib  # noqa: E402
+import os  # noqa: E402
+
+
+def _modulos_al_dia() -> None:
+    """Recarga los módulos de finanzas/ cuyo archivo cambió desde que se importaron.
+
+    Streamlit Cloud aplica cada «git push» sin reiniciar el proceso y a veces conserva en
+    memoria los módulos viejos, con lo que la app nueva falla (AttributeError). Van en orden
+    de dependencia: constantes primero. Tras la primera carga solo cuesta leer seis fechas.
+    """
+    for nombre in ("constantes", "categorias", "logica", "almacenamiento", "graficos", "estilos"):
+        modulo = importlib.import_module(f"finanzas.{nombre}")
+        mtime = os.path.getmtime(modulo.__file__)
+        if getattr(modulo, "_mtime", None) != mtime:
+            modulo = importlib.reload(modulo)
+            modulo._mtime = mtime
+
+
+_modulos_al_dia()
+
 from finanzas import constantes as C  # noqa: E402
 from finanzas import graficos as G  # noqa: E402
 from finanzas import logica as L  # noqa: E402
