@@ -19,12 +19,14 @@ que salen del histórico `Inputs/gasto.xlsx` (las mascotas son cerca del 40 % de
 palabras clave para reconocerlas están en [finanzas/categorias.py](finanzas/categorias.py).
 En *Opciones avanzadas* se pueden ocultar categorías o crear otras.
 
+> 🤖 **Bot de WhatsApp:** anota los gastos desde una foto de la boleta o una captura de Yape. Ver [bot/README.md](bot/README.md).
+
 ## Usarla en tu computadora
 
 ```bash
 uv sync
 uv run streamlit run streamlit_app.py   # abre http://localhost:8501
-uv run pytest                           # pruebas
+uv run --group bot pytest               # pruebas
 ```
 
 ## 🚀 Publicarla gratis e instalarla en los dos celulares

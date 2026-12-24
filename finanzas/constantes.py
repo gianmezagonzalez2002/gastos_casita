@@ -49,6 +49,8 @@ CATEGORIAS_BASE = [
 ]
 CATEGORIAS_EXCEL = [CAT_MASCOTAS, CAT_LIMPIEZA, CAT_REGALOS]
 CATEGORIAS = CATEGORIAS_BASE + CATEGORIAS_EXCEL
+# La pone el bot cuando no sabe clasificar un gasto: mejor anotarlo así que perderlo.
+CAT_PENDIENTE = "🏷️ Sin clasificar"
 
 # Nombres usados en la primera versión: se traducen al leer, así los gastos ya
 # guardados en la hoja de cálculo siguen sumando en la categoría correcta.

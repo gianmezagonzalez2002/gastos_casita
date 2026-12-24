@@ -1,0 +1,5 @@
+# Solo entra lo que necesita el bot; nunca llaves, fotos ni bases de datos.
+*
+!finanzas/*.py
+!bot/*.py
+!bot/requirements.txt
