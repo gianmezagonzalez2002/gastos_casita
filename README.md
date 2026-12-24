@@ -51,7 +51,15 @@ uv run pytest                           # pruebas
    ```toml
    [app]
    pin = "123456"
+   clave_enlaces = "CLAVE_LARGA_AL_AZAR"
    ```
+   `clave_enlaces` permite que los enlaces personales abran sin pedir el PIN. Debe tener 32
+   caracteres o más; para crear una:
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+   El PIN admite 5 intentos fallidos cada 15 minutos y 20 al día, entre todos los visitantes.
+   Si se bloquea, los enlaces personales siguen funcionando.
 
 5. **Instalarla en cada celular.** En *⚙️ Configuración y datos → 📱 Instalar en cada
    celular* aparece un enlace personal para cada uno: con él, «¿Quién pagó?» viene marcado
@@ -74,6 +82,7 @@ finanzas/logica.py            periodos, indicadores, fugas, balance y cambios de
 finanzas/almacenamiento.py    Google Sheets (gspread) y SQLite con la misma interfaz
 finanzas/graficos.py          gráficos de Plotly sin zoom ni barra de herramientas
 finanzas/estilos.py           estilos para celular
+finanzas/acceso.py            límite de intentos del PIN y clave de los enlaces
 scripts/json_a_secrets.py     convierte la llave JSON de Google en el texto de Secrets
 tests/                        pruebas (lógica y ambos almacenamientos; Sheets simulado)
 ```

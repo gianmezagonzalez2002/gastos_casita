@@ -5,10 +5,9 @@ Ejecutar:  uv run streamlit run streamlit_app.py
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import html
 import io
+import math
 import uuid
 from datetime import datetime
 
@@ -31,9 +30,9 @@ def _modulos_al_dia() -> None:
 
     Streamlit Cloud aplica cada «git push» sin reiniciar el proceso y a veces conserva en
     memoria los módulos viejos, con lo que la app nueva falla (AttributeError). Van en orden
-    de dependencia: constantes primero. Tras la primera carga solo cuesta leer seis fechas.
+    de dependencia: constantes primero. Tras la primera carga solo cuesta leer siete fechas.
     """
-    for nombre in ("constantes", "categorias", "logica", "almacenamiento", "graficos", "estilos"):
+    for nombre in ("constantes", "categorias", "logica", "almacenamiento", "graficos", "estilos", "acceso"):
         modulo = importlib.import_module(f"finanzas.{nombre}")
         mtime = os.path.getmtime(modulo.__file__)
         if getattr(modulo, "_mtime", None) != mtime:
@@ -43,6 +42,7 @@ def _modulos_al_dia() -> None:
 
 _modulos_al_dia()
 
+from finanzas import acceso  # noqa: E402
 from finanzas import constantes as C  # noqa: E402
 from finanzas import graficos as G  # noqa: E402
 from finanzas import logica as L  # noqa: E402
@@ -138,12 +138,12 @@ def _pin() -> str:
 
 
 def token_acceso() -> str | None:
-    """Contraseña de los enlaces personales (?k=...), derivada del PIN.
+    """Clave de los enlaces personales (?k=...): [app] clave_enlaces, larga y al azar.
 
-    No cambiar el texto base: invalidaría los enlaces ya instalados en los celulares.
+    No se deriva del PIN: el código es público y bastaría con probar todos los PIN posibles.
+    Sin ella, los enlaces siguen marcando «¿Quién pagó?», pero piden el PIN.
     """
-    pin = _pin()
-    return hashlib.sha256(f"finanzas-en-pareja:{pin}".encode()).hexdigest()[:16] if pin else None
+    return acceso.clave_valida(str(_secrets().get("app", {}).get("clave_enlaces", ""))) if _pin() else None
 
 
 def url_publica() -> str:
@@ -155,18 +155,31 @@ def puerta_pin() -> None:
     pin, token = _pin(), token_acceso()
     if not pin:
         return
-    if st.session_state.get("pin_ok") or hmac.compare_digest(st.query_params.get("k", ""), token):
+    recibido = st.query_params.get("k", "")
+    if st.session_state.get("pin_ok") or (token and acceso.iguales(recibido, token)):
         st.session_state["pin_ok"] = True
         return
     st.markdown(f"### 🏡 {C.NOMBRE_APP}")
+    if recibido:
+        st.info("Este enlace ya no abre la app por sí solo. Entra con el PIN"
+                + (" y, en *⚙️ Configuración y datos*, instala tu enlace nuevo." if token else "."))
     with st.form("pin"):
         intento = st.text_input("PIN de la pareja", type="password", max_chars=12)
         if st.form_submit_button("Entrar", type="primary", width="stretch"):
-            if hmac.compare_digest(intento.strip(), pin):
+            if acceso.INTENTOS.probar(intento, pin):
                 st.session_state["pin_ok"] = True
-                st.query_params["k"] = token  # en local el enlace recuerda el PIN
+                if token:
+                    st.query_params["k"] = token  # en local el enlace recuerda el PIN
+                elif recibido:
+                    del st.query_params["k"]
                 st.rerun()
-            st.error("PIN incorrecto.")
+            if not acceso.INTENTOS.espera():
+                st.error("PIN incorrecto.")
+    if espera := acceso.INTENTOS.espera():
+        minutos = math.ceil(espera / 60)
+        plazo = f"{minutos} min" if minutos < 60 else f"{math.ceil(minutos / 60)} h"
+        st.error(f"Hubo demasiados intentos fallidos. El PIN volverá a funcionar en {plazo}."
+                 + (" Los enlaces personales siguen abriendo la app." if token else ""))
     st.stop()
 
 
@@ -554,6 +567,9 @@ def pestana_config(cfg: dict, nombres: dict[str, str]) -> None:
         st.code(enlace, language=None, wrap_lines=True)
     if token:
         st.caption("🔒 Cada enlace funciona como una llave: no lo compartan con nadie más.")
+    elif _pin():
+        st.caption("🔒 Estos enlaces piden el PIN. Para que abran directamente, agreguen `clave_enlaces` "
+                   "en *Secrets* (paso 4 del README).")
 
     # --- Tabla completa ---------------------------------------------------------------------------
     st.markdown("#### 🗂️ Todos los registros")
