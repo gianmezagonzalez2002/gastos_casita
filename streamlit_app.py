@@ -1,4 +1,4 @@
-"""💑 Finanzas de casita: registro rápido de gastos para dos personas en Lima (S/).
+"""🏡 Finanzas de casita: registro rápido de gastos para dos personas en Lima (S/).
 
 Ejecutar:  uv run streamlit run streamlit_app.py
 """
@@ -17,7 +17,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Finanzas de casita",
-    page_icon="💑",
+    page_icon="🏡",
     layout="centered",
     initial_sidebar_state="collapsed",
 )
@@ -158,7 +158,7 @@ def puerta_pin() -> None:
     if st.session_state.get("pin_ok") or hmac.compare_digest(st.query_params.get("k", ""), token):
         st.session_state["pin_ok"] = True
         return
-    st.markdown(f"### 💑 {C.NOMBRE_APP}")
+    st.markdown(f"### 🏡 {C.NOMBRE_APP}")
     with st.form("pin"):
         intento = st.text_input("PIN de la pareja", type="password", max_chars=12)
         if st.form_submit_button("Entrar", type="primary", width="stretch"):
@@ -191,18 +191,46 @@ def selector_periodo(df: pd.DataFrame, clave: str) -> L.Periodo:
     return L.periodo_mes(anio, C.MESES.index(mes) + 1)
 
 
+@st.dialog("¿Borrar este gasto?")
+def confirmar_borrado(gasto: dict, nombres: dict[str, str]) -> None:
+    st.markdown(
+        f"**{soles(gasto['monto'])}** · {gasto['categoria']}"
+        + (f" · {gasto['detalle']}" if gasto["detalle"] else "")
+        + f"  \nPagó: {nombres.get(gasto['pagado_por'], gasto['pagado_por'])} · {gasto['fecha']:%d/%m/%Y}"
+    )
+    with st.container(horizontal=True, key="confirmar_borrado"):
+        if st.button("Cancelar", width="stretch", key="borrar_no"):
+            st.rerun()
+        confirmado = st.button("Sí, borrarlo", type="primary", width="stretch", key="borrar_si")
+    if confirmado:
+        try:
+            ALM.eliminar_gastos([gasto["id"]])
+        except Exception as exc:
+            st.error(f"No se pudo borrar el gasto: {exc}")
+        else:
+            invalidar_cache()
+            avisar(f"Gasto eliminado: {soles(gasto['monto'])} en {gasto['categoria']}.", "🗑️")
+            st.rerun()
+
+
 def lista_movimientos(df: pd.DataFrame, nombres: dict[str, str]) -> None:
-    filas = []
-    for _, g in df.iterrows():
+    """Lista de gastos; cada fila lleva su botón para borrarla (previa confirmación)."""
+    lista = st.container(key="movimientos", gap=None)
+    for g in df.to_dict("records"):
         icono, nombre_cat = emoji_y_nombre(g["categoria"])
         titulo = nombre_cat + (f" · {g['detalle']}" if g["detalle"] else "")
         sub = f"{g['fecha']:%d/%m} · {nombres.get(g['pagado_por'], g['pagado_por'])} · {g['tipo']}"
-        filas.append(
-            f'<div class="fp-mov"><div class="i">{html.escape(icono)}</div>'
-            f'<div class="x"><div class="n">{html.escape(titulo)}</div><div class="s">{html.escape(sub)}</div></div>'
-            f'<div class="m">{soles(g["monto"])}</div></div>'
-        )
-    st.markdown(f'<div class="fp-lista">{"".join(filas)}</div>', unsafe_allow_html=True)
+        with lista.container(horizontal=True, vertical_alignment="center", gap=None):
+            st.markdown(
+                f'<div class="fp-mov"><div class="i">{html.escape(icono)}</div>'
+                f'<div class="x"><div class="n">{html.escape(titulo)}</div><div class="s">{html.escape(sub)}</div></div>'
+                f'<div class="m">{soles(g["monto"])}</div></div>',
+                unsafe_allow_html=True,
+            )
+            # La clave usa el id: si el otro celular agrega un gasto, no se borra la fila equivocada.
+            # El texto queda oculto con CSS (solo se ve el tacho), pero lo leen los lectores de pantalla.
+            if st.button(f"Borrar {titulo}", icon=":material/delete:", type="tertiary", key=f"borrar_{g['id']}"):
+                confirmar_borrado(g, nombres)
 
 
 def placeholder_detalle() -> str:
@@ -292,19 +320,6 @@ def pestana_registrar(cfg: dict, nombres: dict[str, str]) -> None:
         return
     recientes = df.sort_values(["creado_en", "fecha"], ascending=False).head(5)
     lista_movimientos(recientes, nombres)
-
-    ultimo = recientes.iloc[0]
-    with st.popover("↩️ Borrar el último registro", width="stretch"):
-        st.markdown(
-            f"¿Borrar **{soles(ultimo['monto'])}** · {ultimo['categoria']}"
-            f"{' · ' + ultimo['detalle'] if ultimo['detalle'] else ''} "
-            f"({nombres.get(ultimo['pagado_por'], ultimo['pagado_por'])}, {ultimo['fecha']:%d/%m})?"
-        )
-        if st.button("Sí, borrarlo", type="primary", width="stretch", key="borrar_ultimo"):
-            ALM.eliminar_gastos([ultimo["id"]])
-            invalidar_cache()
-            avisar("Último registro eliminado.", "🗑️")
-            st.rerun()
 
     if not ALM.es_nube:
         st.caption(
@@ -669,7 +684,7 @@ _gastos = cargar_gastos()
 _mes = L.solo_consumo(L.filtrar(_gastos, L.periodo_mes(_hoy.year, _hoy.month)))
 _hoy_total = float(_mes.loc[_mes["fecha"].dt.date == _hoy, "monto"].sum())
 st.markdown(
-    f'<div class="fp-header"><div class="fp-logo">💑</div><div>'
+    f'<div class="fp-header"><div class="fp-logo">🏡</div><div>'
     f'<div class="fp-title">{C.NOMBRE_APP}</div>'
     f'<div class="fp-sub">Gastado en {C.MESES[_hoy.month - 1].lower()}: <b>{soles(float(_mes["monto"].sum()), 0)}</b>'
     f' · hoy: <b>{soles(_hoy_total, 2)}</b></div></div></div>',

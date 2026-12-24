@@ -1,11 +1,11 @@
-# 💑 Finanzas de casita
+# 🏡 Finanzas de casita
 
 Aplicación web en Streamlit, pensada primero para el celular, para que una pareja en Lima
 registre sus gastos (S/) en menos de 15 segundos y vea en qué se le va el dinero.
 
 | Pestaña | Qué hace |
 |---|---|
-| ➕ **Registrar gasto** | Monto, categoría (una baldosa, un toque), quién pagó, tipo, detalle y fecha. Si no eliges la categoría o el tipo, se deducen del detalle (*Tottus* → supermercado; *Inca Kola* → hormiga). Muestra los últimos cinco movimientos y permite borrar el último. |
+| ➕ **Registrar gasto** | Monto, categoría (una baldosa, un toque), quién pagó, tipo, detalle y fecha. Si no eliges la categoría o el tipo, se deducen del detalle (*Tottus* → supermercado; *Inca Kola* → hormiga). Muestra los últimos cinco movimientos y permite borrar cualquiera de ellos. |
 | 📊 **Diagnóstico y *ranking*** | Mes y año, indicadores (total, promedio diario, categoría n.º 1), gasto por categoría, gastos fijos, variables y hormiga, evolución diaria con los fines de semana resaltados y el **detector de fugas** (gastos hormiga, restaurantes y *delivery* proyectados a doce meses). |
 | ⚖️ **Balance de pareja** | Quién le debe cuánto a quién, con reparto 50/50 o proporcional al sueldo, y quién pagó cada categoría. |
 | ⚙️ **Configuración y datos** | Nombres, ingresos, reparto, tasa de ahorro, enlaces personales para instalar la app, tabla editable completa y descarga en Excel o CSV. |

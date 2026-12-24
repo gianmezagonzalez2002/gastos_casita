@@ -115,9 +115,20 @@ button[data-variant="segmented_control"] p { font-size: .95rem; }
 .fp-leyenda i { width: .75rem; height: .75rem; border-radius: 3px; display: inline-block; }
 
 /* ---------- Lista de últimos movimientos ---------- */
-.fp-lista { border: 1px solid rgba(11, 11, 11, .08); border-radius: 16px; overflow: hidden; margin-bottom: .6rem; }
-.fp-mov { display: flex; align-items: center; gap: .75rem; padding: .65rem .85rem; background: #fff; }
-.fp-mov + .fp-mov { border-top: 1px solid #efefef; }
+.st-key-movimientos { border: 1px solid rgba(11, 11, 11, .08); border-radius: 16px; overflow: hidden; margin-bottom: .6rem; }
+.st-key-movimientos [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; }
+.st-key-movimientos [data-testid="stHorizontalBlock"]:not(:first-child),
+.st-key-movimientos > :not(:first-child) [data-testid="stHorizontalBlock"] { border-top: 1px solid #efefef; }
+.st-key-movimientos [data-testid="stElementContainer"]:has(.fp-mov) { flex: 1 1 0 !important; min-width: 0 !important; }
+.st-key-movimientos [data-testid="stMarkdownContainer"] { margin: 0 !important; }
+/* Botón de borrar: solo el tacho, con área táctil de 44 px; el texto queda para lectores de pantalla. */
+.st-key-movimientos .stButton button { min-width: 2.75rem; min-height: 2.75rem; padding: 0; margin-right: .3rem; color: #8a8a8a; }
+.st-key-movimientos .stButton button:hover, .st-key-movimientos .stButton button:active { color: #c62f2f; }
+.st-key-movimientos .stButton button [data-testid="stMarkdownContainer"] {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.st-key-confirmar_borrado { flex-wrap: nowrap !important; }
+.fp-mov { display: flex; align-items: center; gap: .75rem; padding: .65rem .2rem .65rem .85rem; }
 .fp-mov .i { font-size: 1.35rem; width: 2.2rem; height: 2.2rem; display: grid; place-items: center;
              background: #f3f6fb; border-radius: 12px; flex: none; }
 .fp-mov .x { flex: 1; min-width: 0; }
